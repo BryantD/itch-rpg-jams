@@ -74,16 +74,17 @@ class ItchJam:
         h2t.ignore_images = True
         h2t.strong_mark = "*"
 
-        language_detect = self.ctx.obj["detector"].detect_language_of(self.description)
-        if language_detect.name != "ENGLISH":
+        desc = self.description or ""
+        language_detect = (
+            self.ctx.obj["detector"].detect_language_of(desc) if desc.strip() else None
+        )
+        if language_detect is not None and language_detect.name != "ENGLISH":
             print(f"Translating from {language_detect.name}")
             desc = str(
                 self.ctx.obj["translator"].translate_text(
                     self.description, target_lang="EN-US"
                 )
             )
-        else:
-            desc = self.description
 
         description = re.sub(r"(\n\s*)+\n+", "\n\n", h2t.handle(desc))
 
@@ -118,7 +119,10 @@ class ItchJam:
             soup = BeautifulSoup(req.content.decode("utf-8"), "html.parser")
 
             self.name = soup.find("h1", class_="jam_title_header").get_text()
-            self.description = str(soup.find("div", class_="jam_content"))
+            content = soup.find("div", class_="jam_content")
+            self.description = (
+                str(content) if content and content.get_text(strip=True) else ""
+            )
 
             owners = {}
             for a_tag in soup.find("div", class_="jam_host_header").find_all(
